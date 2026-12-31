@@ -75,8 +75,9 @@ const canvas=$('#c'),gl=new THREE.WebGLRenderer({canvas,antialias:true,powerPref
 const chip=gl.getContext().getExtension('WEBGL_debug_renderer_info');if(chip&&/swiftshader|llvmpipe|basic render/i.test(gl.getContext().getParameter(chip.UNMASKED_RENDERER_WEBGL)))throw Error('no graphics chip');
 // phones drop the graphics when you switch apps; three.js brings them back, and if it can't, the page goes on without
 let lost;canvas.addEventListener('webglcontextlost',()=>lost=setTimeout(flat,3000));canvas.addEventListener('webglcontextrestored',()=>{clearTimeout(lost);stir=now});
-const small=Math.min(innerWidth,innerHeight)<700,least=devicePixelRatio>1.9?1:.8;
-let sharp=Math.min(devicePixelRatio,1.5);gl.setPixelRatio(sharp);gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.shadowMap.autoUpdate=false;
+const small=Math.min(innerWidth,innerHeight)<700,least=small?1.5:devicePixelRatio>1.9?1:.8;
+// as sharp as the screen itself, up to about 4 million dots
+let sharp=Math.min(devicePixelRatio,small?2.5:2,Math.max(1,Math.sqrt(4.2e6/innerWidth/innerHeight))),judge=9e9;gl.setPixelRatio(sharp);gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.shadowMap.autoUpdate=false;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,120),bg=new THREE.Color('#ff6a0d');scene.background=bg;
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 
@@ -88,11 +89,11 @@ const PAGES=[
  ['BCT Regulatory Search',['Ask a BCT regulation question. Get a grounded answer you can open on the cited PDF page.','You type a question in French or Arabic. The stack retrieves passages from the PDF corpus, drafts an answer that may only cite retrieved evidence, then opens the real source page.','!Citation checks block invented filenames and pages.','Treat every answer as a research aid. Open the cited page and decide for yourself.','Conversation history in SQLite. Incremental ingestion of a new PDF without rebuilding the whole corpus.']],
  ['The Other Alex',['Alex works best as slow-burn psychological horror. Use commands to test or film a scene, then leave space.','Hint: a subtle sign that Alex may be nearby.','Pressure: a stronger, paranoia-building scare.','Manifestation: a direct appearance or major reveal.','Mimic: a false player using a real player\'s name, skin, or equipment.','For a reveal, have the player look away before running the command.']],
  ['HeatMap',['HeatMap turns real-world movement into territory on a map.','Track sessions using live GPS and step counter data. Claim map territory based on the path you walk or run.','When the user closes a loop or covers enough area, the territory is stored.','Detect suspicious movement patterns and reject fake GPS locations.','Receive notifications when significant territory is lost.']],
- ['Moemen Ouerghui',['Software engineering student in Tunis.','AI and RAG intern, Central Bank of Tunisia. July to October 2026.','Creator of The Other Alex. December 2025 to today.','Chifaa. HeatMap. Socle.','Faculty of Sciences of Tunis, 2024 to 2027.','Available from February 2027.']]];
+ ['Moemen Ouerghi',['Software engineering student in Tunis.','AI and RAG intern, Central Bank of Tunisia. July to October 2026.','Creator of The Other Alex. December 2025 to today.','Chifaa. HeatMap. Socle.','Faculty of Sciences of Tunis, 2024 to 2027.','Available from February 2027.']]];
 const sheet=(g,x,CW,[t,l],i)=>{const u=CW/724;g.fillStyle='#fff';g.fillRect(x,0,CW,CW*H+1);g.fillStyle='#1c0d04';g.font=`400 ${(i==3?66:50)*u}px ${WIDE}`;let y=wrap(g,t,x+62*u,120*u,CW-120*u,64*u)+34*u;
   for(const s of l){g.font=`400 ${27*u}px ${TXT}`;const m=s[0]==='!';if(m){g.fillStyle='#ff6a0d';g.fillRect(x+54*u,y-29*u,CW-108*u,42*u);g.fillStyle='#1c0d04'}y=wrap(g,m?s.slice(1):s,x+62*u,y,CW-124*u,38*u)+24*u}};
 g.fillStyle='#fff';g.fillRect(0,0,at.width,at.height);PAGES.forEach((p,i)=>sheet(g,i*CW,CW,p,i));await rest();
-const atlas=new THREE.CanvasTexture(at);atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=4;
+const atlas=new THREE.CanvasTexture(at);atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=8;
 // the photographs arrive last, one at a time, and are printed on sheets that were blank until then
 async function develop(){await grab('photos.js');const cell=document.createElement('canvas'),c=cell.getContext('2d'),t=new THREE.CanvasTexture(cell);cell.width=CW;cell.height=CH;t.colorSpace=THREE.SRGBColorSpace;
   for(const[i,src]of THUMBS.entries()){const m=new Image;m.src=src;try{await m.decode()}catch{continue}const x=(i+4)%4*CW,y=(i+4>>2)*CH,b=CW*.045;g.drawImage(m,x+b,y+b,CW-2*b,CH-2*b);c.drawImage(at,x,y,CW,CH,0,0,CW,CH);gl.copyTextureToTexture(new THREE.Vector2(x,at.height-y-CH),t,atlas);await rest()}}
@@ -108,7 +109,7 @@ const bendable=(m,petal)=>{const cutter=petal?cut:'';m.customProgramCacheKey=()=
    .replace('#include <begin_vertex>',`#include <begin_vertex>\n vM=aM;vU=uv;{${curl}transformed.z+=cb*(.5*position.y*position.y+.5*position.x*position.y);}`)
    .replace('#include <uv_vertex>',`#include <uv_vertex>\n#ifdef USE_MAP\n vec2 k=mix(vec2(.004),vec2(.996),uv);float ce=max(aM.w,0.);vMapUv=vec2((mod(ce,4.)+k.x)/4.,1.-(floor(ce/4.)+1.-k.y)/4.);\n#endif`);
   s.fragmentShader='varying vec4 vM;varying vec2 vU;\n'+s.fragmentShader
-   .replace('#include <map_fragment>',`${cutter}vec3 pap=(gl_FrontFacing&&vM.w>-.5)?texture2D(map,vMapUv).rgb:vec3(.955);diffuseColor.rgb*=pap;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.62,.05),vM.y*(1.-smoothstep(.1,.3,vU.y)));`)
+   .replace('#include <map_fragment>',`${cutter}vec3 pap=(gl_FrontFacing&&vM.w>-.5)?texture2D(map,vMapUv,-.7).rgb:vec3(.955);diffuseColor.rgb*=pap;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.62,.05),vM.y*(1.-smoothstep(.1,.3,vU.y)));`)
    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=vec3(vM.z);')
    .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>\n#ifndef USE_MAP\n${cutter}\n#endif`)};return m};
 const paperMat=[0,1].map(p=>bendable(new THREE.MeshLambertMaterial({map:atlas,side:THREE.DoubleSide}),p)),depthMat=[0,1].map(p=>bendable(new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide}),p));
@@ -118,7 +119,7 @@ mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.boundingSp
 
 // light, and invisible walls that only catch shadows
 const sky=new THREE.HemisphereLight(0xffffff,0xffffff,2),sun=new THREE.DirectionalLight(0xffffff,2),torch=new THREE.SpotLight(0xffe2bd,0,0,.17,.75,0);
-sun.position.set(-7,12,16);sun.castShadow=true;sun.shadow.mapSize.setScalar(small?1024:1536);Object.assign(sun.shadow.camera,{left:-21,right:21,top:16,bottom:-16,near:1,far:60});sun.shadow.bias=-.0035;sun.shadow.normalBias=.06;sun.shadow.radius=2.5;
+sun.position.set(-7,12,16);sun.castShadow=true;sun.shadow.mapSize.setScalar(small?1536:2048);Object.assign(sun.shadow.camera,{left:-21,right:21,top:16,bottom:-16,near:1,far:60});sun.shadow.bias=-.0035;sun.shadow.normalBias=.06;sun.shadow.radius=2.5;
 scene.add(sky,sun,torch,torch.target);
 const plane=(m,rx=0)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(120,80),m);o.rotation.x=rx;o.receiveShadow=true;scene.add(o);return o};
 const wall=plane(new THREE.ShadowMaterial({color:0x2a0a00})),floor=plane(new THREE.ShadowMaterial({color:0x100820}),-Math.PI/2);
@@ -126,7 +127,7 @@ const room=[plane(new THREE.MeshLambertMaterial({color:0x4a3a30,transparent:true
 
 // the name, painted on the wall behind the paper
 const nc=document.createElement('canvas'),ng=nc.getContext('2d');nc.width=2400;nc.height=1000;let ny=0;
-for(const w of['MOEMEN','OUERGHUI']){ng.font=`400 400px ${WIDE}`;const z=400*2390/ng.measureText(w).width;ng.font=`400 ${z}px ${WIDE}`;const m=ng.measureText(w);ng.fillStyle='#1c0d04';ny+=m.actualBoundingBoxAscent;ng.fillText(w,2,ny);ny+=52}
+for(const w of['MOEMEN','OUERGHI']){ng.font=`400 400px ${WIDE}`;const z=400*2390/ng.measureText(w).width;ng.font=`400 ${z}px ${WIDE}`;const m=ng.measureText(w);ng.fillStyle='#1c0d04';ny+=m.actualBoundingBoxAscent;ng.fillText(w,2,ny);ny+=52}
 const NW=16,NH=NW*nc.height/2400,NT=NW*(ny-52)/2400,nt=new THREE.CanvasTexture(nc);nt.colorSpace=THREE.SRGBColorSpace;nt.anisotropy=8;
 const name=new THREE.Mesh(new THREE.PlaneGeometry(NW,NH),new THREE.MeshBasicMaterial({map:nt,transparent:true}));scene.add(name);
 
@@ -136,7 +137,7 @@ const me=new THREE.Mesh(new THREE.PlaneGeometry(ME.w/ME.h,1),new THREE.MeshLambe
 const MZ=1.6,hero={x:3.4,y:-5,F:1,nh:10};
 
 // the page that answers: once plain, once highlighted, and the highlight is wiped across
-const leaf=()=>{const c=document.createElement('canvas');c.width=1024;c.height=1448;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t},pA=leaf(),pB=leaf(),uS={value:0};
+const leaf=()=>{const c=document.createElement('canvas');c.width=1024;c.height=1448;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t},pA=leaf(),pB=leaf(),uS={value:0};
 const pgeo=new THREE.PlaneGeometry(1,H,10,14);{const p=pgeo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.09*(p.getY(i)**2+.6*p.getX(i)*p.getY(i)))}
 const page=new THREE.Mesh(pgeo,new THREE.MeshBasicMaterial({map:pA,side:THREE.DoubleSide}));page.material.onBeforeCompile=s=>{s.uniforms.uS=uS;s.uniforms.pB={value:pB};s.fragmentShader='uniform float uS;uniform sampler2D pB;\n'+s.fragmentShader.replace('#include <map_fragment>','diffuseColor*=vMapUv.x<uS?texture2D(pB,vMapUv):texture2D(map,vMapUv);')};page.castShadow=true;page.visible=false;scene.add(page);
 // the CV on top of the last pile, sharp enough to read
@@ -187,11 +188,11 @@ const SC=[
   o.p.set(x,y,z);o.s.setScalar((k<2?.42:.62+r[3]*.36)*F**.85*(k>15||calm?1:clamp(Math.min(u,1-u)*8,.001,1)));turn(r[1]*TAU+now*(.2+r[0]*.3)*(k>15?.15:1),r[2]*TAU+u*7,r[3]*TAU);
   if(mouse.on&&aim(FZ,-2)){VA.set(o.p.x-hit.x,o.p.y-hit.y,0);const d=VA.length();if(d<2.6){o.p.addScaledVector(VA.normalize(),(2.6-d)*.9);o.p.z+=(2.6-d)*.5}}
   o.b=.35*(r[0]-.4);o.c=i%3}},
-{id:'bct',sky:2.05,sun:1.5,wall:.2,floor:0,wz:-1.2,fit:[17,10.4],dir:[0,0,1],off:[.12,0],flutter:.02,rate:5,
+{id:'bct',sky:2.05,sun:1.5,wall:.2,floor:0,wz:-1.2,fit:[17,10.4],tallfit:[8,10.4],dir:[0,0,1],off:[.12,0],flutter:.02,rate:5,
  at(i){const c=i%35,r=i/35|0,a=(c-17)*.056,D=15,k=ans.i<0?17+6*35:ans.i,d=Math.hypot(c-k%35,r-(k/35|0)),e=ease((now-asked.t0-d*.035)/.55);
   o.p.set(Math.sin(a)*D,(6-r)*1.13,(1-Math.cos(a))*D);const f=asked.no?e:asked.was?1-e:0,pulse=asked.no||asked.was?0:Math.sin(Math.PI*e)*.7;
   turn(0,-a+Math.PI*f+pulse,0);o.p.z+=Math.sin(Math.PI*e)*.8;o.s.setScalar(i===ans.i&&page.visible?.001:.74);o.b=.05*(R[i][0]-.5);o.c=i%3}},
-{id:'alex',sky:.05,sun:0,torch:3.4,wall:0,floor:0,wz:-3,fit:[7,11.6],dir:[0,0,1],off:[.17,-.065],flutter:0,rate:5,
+{id:'alex',sky:.05,sun:0,torch:3.4,wall:0,floor:0,wz:-3,fit:[7,11.6],dir:[0,0,1],off:[.17,-.065],up:.175,flutter:0,rate:5,
  at(i){const n=her.near,dz=[0,3.4,6.6,9.6][n],dy=[0,-.6,-1.8,-2.75][n];
   if(i<ALEX.length){const[x,y]=ALEX[i];o.p.set((x-7.5)*PX,(15.5-y)*PX,y<8?.32:(x<4||x>11)?0:.1);if(y<8){const s=Math.sin(her.yaw),c=Math.cos(her.yaw),X=o.p.x,Z=o.p.z;o.p.set(X*c+Z*s,o.p.y,Z*c-X*s);turn(0,her.yaw,0)}else turn(0,0,0);
    o.p.x+=her.x;o.p.y+=dy;o.p.z+=dz;const k=PX*.95;o.s.set(k,k/H,k);const G=n>2?glowB[i]:glowA[i];o.t.copy(n>2?grin[i]:skin[i]);o.g=G?.95:0;o.snap=her.snap}
@@ -277,7 +278,7 @@ function frame(t){
   if(cur===1&&asked.t0<0&&since>.8)ask(DOCS[1].q);
   if(scrollY>cvTop&&since>2.5)return; // the CV covers the paper, so rest
   // if this device can't keep up, draw a little less sharply instead of stuttering; if even that crawls, go on without 3D
-  if(now>1.5&&ms<1000){slow=ms>22?slow+1:Math.max(0,slow-1);if(slow>24&&sharp>least){sharp=Math.max(least,sharp-.25);slow=0;size()}
+  if(now>judge&&ms<1000){slow=ms>22?slow+1:Math.max(0,slow-1);if(slow>24&&sharp>least){sharp=Math.max(least,sharp-(small?.5:.25));slow=0;size()}
     crawl=sharp<=least&&ms>50?crawl+1:Math.max(0,crawl-2);if(crawl>45)return flat()}
   update(Math.min(.05,ms/1000));paint()}
 
@@ -302,7 +303,8 @@ const was0=[];scene.traverse(o=>{if(o.isMesh){was0.push([o,o.visible,o.frustumCu
 for(const p of [1,0]){await rest();mesh.material=paperMat[p];mesh.customDepthMaterial=depthMat[p];gl.shadowMap.needsUpdate=true;gl.render(scene,cam)}
 was0.forEach(([o,v,c])=>{o.visible=v;o.frustumCulled=c});
 enter(true);update(1/60);C.p.copy(want.p);C.x=want.x;C.y=want.y;bg.copy(SC[cur].col);for(const k in L)if(k in SC[cur])L[k]=SC[cur][k];settle(calm?5:.1);
-paper3d={page:answer.page,enter,frame};if(asked.doc>=0)answer.page(asked.doc);root.classList.add('live');develop().catch(()=>{});
+paper3d={page:answer.page,enter,frame};if(asked.doc>=0)answer.page(asked.doc);root.classList.add('live');develop().catch(()=>{}).then(()=>judge=now+1); // loading makes any device stutter, so speed is only judged after it
+
 window.site={top:i=>step*i+2,sharp:()=>sharp,settle,find,ask,her,own,mouse,SC,stats:()=>({cur,calls:gl.info.render.calls,tris:gl.info.render.triangles})};
 }
 requestAnimationFrame(tick);start().catch(e=>{console.info('No 3D here:',e.message);flat()});

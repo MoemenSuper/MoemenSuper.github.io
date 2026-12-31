@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Moemen Ouerghui</title>
-<meta name="claude:search" content="Personal portfolio website of Moemen Ouerghui, a software engineering student and photographer, who stands in a storm of paper on the first screen. 455 sheets of paper in 3D change shape as you scroll: a wall of pages you can question, a Minecraft horror character lit by your pointer, a city to claim by drawing loops, a field of roses, photographs among stars, and a stack that is the CV. Bright orange, white paper, wide black lettering.">
+<title>Moemen Ouerghi</title>
+<meta name="claude:search" content="Personal portfolio website of Moemen Ouerghi, a software engineering student and photographer, who stands in a storm of paper on the first screen. 455 sheets of paper in 3D change shape as you scroll: a wall of pages you can question, a Minecraft horror character lit by your pointer, a city to claim by drawing loops, a field of roses, photographs among stars, and a stack that is the CV. Bright orange, white paper, wide black lettering.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Moemen Ouerghui, software engineering student in Tunis. AI that shows its sources, a Minecraft horror mod with over 234,000 downloads, Android apps and photographs.">
+<meta name="description" content="Moemen Ouerghi, software engineering student in Tunis. AI that shows its sources, a Minecraft horror mod with over 234,000 downloads, Android apps and photographs.">
 <meta name="darkreader-lock">
 <script>document.documentElement.className='deep'</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -106,7 +106,7 @@ dialog .row{justify-content:center}dialog button{background:#fff;color:#04060f}
  .scene{padding:0;align-items:flex-end}
  html:not(.deep) .scene:not(.hero){min-height:0;padding-top:calc(78vw + 56px);background-position:0 56px;background-size:100% auto}
  .poster svg{left:3.5vw;top:8.5%;width:93vw}
- .poster img{left:50%;top:calc(8.5% + 24vw);height:calc(var(--panel,60vh) + 1.4vh - 8.5% - 24vw)}
+ .poster img{left:50%;top:calc(8.5% + 25.6vw);height:calc(var(--panel,60vh) + 1.4vh - 8.5% - 25.6vw)}
  .scene .copy,.hero .copy,.rose .copy,.heat .copy,.bct .copy,.end .copy{align-self:flex-end;max-width:none;width:100%;background:var(--bg);padding:20px 18px 26px;gap:14px}
  .row{gap:10px 14px}
  .bct .copy{background:#fff;padding:22px 18px 24px;box-shadow:0 -20px 50px -20px #0004}
@@ -131,18 +131,22 @@ dialog .row{justify-content:center}dialog button{background:#fff;color:#04060f}
  .heat .copy{max-width:88vw!important}.heat p{max-width:none}
  .rose .copy{max-width:41vw!important}.rose .copy>p+p,.rose .row span,.alex .row span{display:none}
 }
-@media(max-width:860px){header nav a:not(:first-child){display:none}}
+/* on a phone the sections take the whole bar; the name is right below it */
+@media(max-width:700px){
+ header{padding:0 8px;background:var(--bg)}header>a{display:none}
+ header nav{width:100%;justify-content:space-between;gap:0;overflow-x:auto}header nav a{padding:15px 7px;font-size:15px;line-height:22px;white-space:nowrap}header nav span{display:none}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-hidden="true"></canvas>
-<header><a href="#hero">Moemen Ouerghui</a><nav><a href="#cv">CV</a><a href="#bct">Central Bank</a><a href="#alex">Alex</a><a href="#heat">HeatMap</a><a href="#rose">Chifaa</a><a href="#photo">Photos</a></nav></header>
+<header><a href="#hero">Moemen Ouerghi</a><nav><a href="#cv">CV</a><a href="#bct"><span>Central </span>Bank</a><a href="#alex">Alex</a><a href="#heat">HeatMap</a><a href="#rose">Chifaa</a><a href="#photo">Photos</a></nav></header>
 
 <main>
 <i id="hero" style="--n:0"></i><i id="bct" style="--n:1"></i><i id="alex" style="--n:2"></i><i id="heat" style="--n:3"></i><i id="rose" style="--n:4"></i><i id="photo" style="--n:5"></i><i id="end" style="--n:6"></i>
 <div class="stage">
-<section class="scene hero on"><div class="poster" aria-hidden="true"><svg viewBox="0 0 2400 645"><text x="2" y="308.8" font-size="420.5">MOEMEN</text><text x="2" y="639.2" font-size="379.1">OUERGHUI</text></svg><img id="me" alt=""></div><div class="copy">
+<section class="scene hero on"><div class="poster" aria-hidden="true"><svg viewBox="0 0 2400 688"><text x="2" y="308.8" font-size="420.5">MOEMEN</text><text x="2" y="682.6" font-size="438.2">OUERGHI</text></svg><img id="me" alt=""></div><div class="copy">
  <h1>I build AI that shows its sources, and a horror mod with 234,000 downloads.</h1>
  <p>Everything on this page is made from the same 455 sheets of paper. Scroll, and they become my projects.</p>
 </div></section>
@@ -191,7 +195,7 @@ dialog .row{justify-content:center}dialog button{background:#fff;color:#04060f}
 </main>
 
 <div id="cv"><article>
- <h2>Moemen Ouerghui</h2>
+ <h2>Moemen Ouerghi</h2>
  <p style="margin-top:14px;font-size:19px">Software engineering student in Tunis. I work on AI that has to be right, and on a game mod that a lot of people play.</p>
  <section><h3>Experience</h3><div>
   <div><h4>AI and RAG intern, Central Bank of Tunisia</h4><span class="when">July to October 2026</span><p>A French and Arabic search assistant over 455 circulars, running on the bank's intranet. The right page is in the top 5 for <mark>93.7% of 807 test questions</mark>. Prompt-injection defence, access control and an audit log. Judged best intern project of about fifteen.</p></div>

@@ -10,11 +10,14 @@
 <script>document.documentElement.className='deep'</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Gothic+Expanded+One&family=Special+Gothic:wght@400..700&display=swap">
+<link rel="stylesheet" id="fonts" href="https://fonts.googleapis.com/css2?family=Special+Gothic+Expanded+One&family=Special+Gothic:wght@400..700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Gothic+Expanded+One&family=Special+Gothic:wght@400..700&display=swap"></noscript>
+<meta name="theme-color" content="#ff6a0d">
 <style>
 :root{--bg:#ff6a0d;--ink:#1c0d04;--mark:#ff6a0d;--wide:"Special Gothic Expanded One","Arial Black",sans-serif;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);transition:background-color .3s;color:#1c0d04;font:400 17px/1.5 "Special Gothic",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+html{background:#ff6a0d}
+body{margin:0;background:var(--bg);color:#1c0d04;font:400 17px/1.5 "Special Gothic",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 #cv{scroll-margin-top:56px}
 #c{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;display:none;opacity:0;touch-action:pan-y pinch-zoom}
 .deep #c{display:block}.live #c{opacity:1;transition:opacity .4s}
@@ -51,11 +54,31 @@ html:not(.deep) .bct{--still:url(still/bct.webp)}html:not(.deep) .alex{--bg:#040
 .deep .scene{position:absolute;inset:0;min-height:0;background:none;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .16s,transform .16s,visibility 0s .16s}
 .deep .scene.on{opacity:1;visibility:visible;transform:none;transition:opacity .3s .1s,transform .45s .1s cubic-bezier(.2,.8,.2,1)}
 
+/* touch screens: the text follows your finger like any page, and one swipe brings one project. With a mouse the screen stays put, whatever the window's shape */
+@media(pointer:coarse){
+ .deep main{height:auto}.deep .stage{position:static;height:auto}
+ .deep main>i{top:calc(var(--n)*100vh);top:calc(var(--n)*100lvh)}
+ .deep .scene{position:relative;height:100vh;height:100lvh;visibility:visible;opacity:1;transform:none;transition:none}
+}
+/* the page stops at the marks, not at the scenes: a scene is taller than the screen while the address bar shows, and would be allowed to stop a little too low */
+@media(pointer:coarse){html.deep{scroll-snap-type:y mandatory}.deep main>i,.deep #cv{scroll-snap-align:start}.deep main>i{scroll-snap-stop:always;width:1px;height:1px}}
+
+/* the loading screen: a pile that grows while the page gets ready, then bursts into the opening */
+#load{position:fixed;inset:0;z-index:9;display:none;place-content:center;justify-items:center;gap:min(9vmin,64px);overflow:hidden;background:#ff6a0d;color:#1c0d04}
+.deep #load{display:grid}
+.live #load,.open #load{opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s}
+#load p{text-align:center;font-weight:600}
+#load b{display:block;font:900 clamp(44px,11vmin,92px)/1 var(--wide);font-synthesis:none;font-variant-numeric:tabular-nums}
+.pile{position:relative;width:min(36vmin,240px);aspect-ratio:1/1.414}
+.pile i{position:absolute;inset:0;box-shadow:0 1px 4px #3b160047;will-change:transform;animation:fly .62s cubic-bezier(.15,.75,.25,1) both;
+ background:linear-gradient(#1c0d04,#1c0d04) 19% 10%/52% 4.5% no-repeat,linear-gradient(#ff6a0d,#ff6a0d) 50% 58%/84% 4.6% no-repeat,repeating-linear-gradient(#0000 0 5%,#1c0d0440 5% 6.4%) 26% 34%/68% 34% no-repeat,repeating-linear-gradient(#0000 0 7%,#1c0d0440 7% 9%) 26% 84%/68% 24% no-repeat,#fff}
+@keyframes fly{from{transform:translate3d(var(--x),var(--y),0) rotate(var(--s)) scale(1.7)}to{transform:rotate(var(--r))}}
+
 /* the name and the picture, there before the 3D is; the 3D draws them in the same place */
 .poster{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .poster svg{position:absolute;left:5vw;top:12%;width:calc(75vw - 20vh);fill:#1c0d04;font-family:var(--wide)}
 .poster img{position:absolute;left:79.5%;top:12%;height:91%;transform:translateX(-50%)}
-.live .poster{opacity:0;transition:opacity .4s .2s}
+.live .poster{opacity:0;transition:opacity .4s .2s}.burst .poster{display:none}
 .copy{position:relative;pointer-events:auto;align-self:flex-end;display:grid;gap:18px;justify-items:start;max-width:min(560px,41vw)}
 .row{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
 .note{font-size:15px}
@@ -68,7 +91,7 @@ html:not(.deep) .bct{--still:url(still/bct.webp)}html:not(.deep) .alex{--bg:#040
 .rose{justify-content:flex-end}.rose .copy{align-self:center;max-width:min(470px,38vw)}.rose .go{background:#4a0620}
 .photo button{background:#eef0ff;color:#04060f}
 .end .copy{align-self:center}
-.end .mail{font:400 clamp(18px,2vw,28px)/1.2 var(--wide)}
+.end .mail{font:400 max(min(5vw,18px),min(2vw,28px))/1.2 var(--wide)}
 
 form{display:grid;gap:8px;width:100%}
 label{font-weight:600}
@@ -131,15 +154,27 @@ dialog .row{justify-content:center}dialog button{background:#fff;color:#04060f}
  .heat .copy{max-width:88vw!important}.heat p{max-width:none}
  .rose .copy{max-width:41vw!important}.rose .copy>p+p,.rose .row span,.alex .row span{display:none}
 }
+/* room for the browser's own bar, so nothing has to move when it slides away */
+@supports(height:100lvh){@media(max-aspect-ratio:1/1){.deep .scene .copy{padding-bottom:calc(20px + 100lvh - 100svh)}}}
 /* on a phone the sections take the whole bar; the name is right below it */
 @media(max-width:700px){
  header{padding:0 8px;background:var(--bg)}header>a{display:none}
  header nav{width:100%;justify-content:space-between;gap:0;overflow-x:auto}header nav a{padding:15px 7px;font-size:15px;line-height:22px;white-space:nowrap}header nav span{display:none}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.pile i{animation:none;transform:rotate(var(--r))}}
 </style>
 </head>
 <body>
+<div id="load" aria-hidden="true"><div class="pile"></div><p><b id="n">0</b>of 455 sheets of paper</p></div>
+<script>
+// Sheets keep landing on the pile, the oldest going round again. paper.js sets load.goal as each part of the page is ready, and the count runs up to it.
+{const L=document.getElementById('load'),P=L.firstElementChild,n=document.getElementById('n');let next=0,landed=0,shown=0;
+const fly=s=>{const a=-.5-Math.random()*2.14,t=performance.now();next=Math.max(t,next)+75;s.style.cssText=`--x:${Math.cos(a)*75}vmax;--y:${Math.sin(a)*75}vmax;--s:${Math.random()*500-250}deg;--r:${Math.random()*14-7}deg;animation-delay:${next-t}ms`;P.append(s)};
+for(let i=0;i<34;i++){const s=document.createElement('i');s.onanimationend=()=>{if(++landed>13)fly(P.firstElementChild)};fly(s)}
+// on a very slow connection the page opens anyway and the 3D follows
+setTimeout(()=>{if(L.isConnected)document.documentElement.classList.add('open')},9000);
+L.goal=12;(function count(){if(!L.isConnected)return;requestAnimationFrame(count);shown=Math.min(455,Math.max(shown+(L.goal-shown)*.14,Math.min(shown+(L.goal>454?5:.1),L.goal+20)));n.textContent=Math.floor(shown+.5)})()}
+</script>
 <canvas id="c" aria-hidden="true"></canvas>
 <header><a href="#hero">Moemen Ouerghi</a><nav><a href="#cv">CV</a><a href="#bct"><span>Central </span>Bank</a><a href="#alex">Alex</a><a href="#heat">HeatMap</a><a href="#rose">Chifaa</a><a href="#photo">Photos</a></nav></header>
 
@@ -221,7 +256,8 @@ dialog .row{justify-content:center}dialog button{background:#fff;color:#04060f}
 
 <dialog id="box" aria-label="Photographs"><img id="big" alt=""><div class="row"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button><button id="shut" type="button">Close</button></div></dialog>
 
-<script src="data.js"></script>
-<script src="paper.js"></script>
+<!-- if one of these can't load, the page goes on as an ordinary one -->
+<script src="data.js" onerror="document.documentElement.className=''"></script>
+<script src="paper.js" onerror="document.documentElement.className=''"></script>
 </body>
 </html>

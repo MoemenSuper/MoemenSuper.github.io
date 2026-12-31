@@ -51,31 +51,39 @@ box.onkeydown=e=>{if(e.key==='ArrowLeft')show(shown-1);if(e.key==='ArrowRight')s
 /* ---------- which project is on screen ---------- */
 const root=document.documentElement,head=$('header'),cv=$('#cv'),marks=[...document.querySelectorAll('main>i')],els=marks.map(m=>$('.scene.'+m.id)),
  colours=els.map(e=>{const c=getComputedStyle(e);return{bg:c.getPropertyValue('--bg').trim(),ink:c.getPropertyValue('--ink').trim()}});
+const touch=matchMedia('(pointer:coarse)');
 let deep=true,cur=-1,was=-1,step=500,cvTop=9e9,panel=600,solid;
 // page positions are measured when they change, never while drawing
 function measure(){step=marks[1].offsetTop-marks[0].offsetTop;cvTop=cv.offsetTop;panel=els[Math.max(0,cur)].querySelector('.copy').offsetTop;if(cur<1)els[0].style.setProperty('--panel',panel+'px')}
 addEventListener('resize',measure);new ResizeObserver(measure).observe(document.body);
 function tick(t){if(!deep)return;requestAnimationFrame(tick);
-  const n=clamp(Math.floor(scrollY/step+.4),0,els.length-1);
+  const n=clamp(Math.floor(scrollY/step+(touch.matches?.5:.4)),0,els.length-1);
   if(n!==cur){was=cur;cur=n;for(const k in colours[n])root.style.setProperty('--'+k,colours[n][k]);els.forEach((e,i)=>e.classList.toggle('on',i===n));document.querySelectorAll('header nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+marks[n].id));measure();paper3d?.enter()}
   const so=scrollY>cvTop-64||n===1||n===3;if(so!==solid)head.classList.toggle('solid',solid=so);
   if(n===1&&!paper3d&&!$('#say').textContent)ask(DOCS[1].q);
   paper3d?.frame(t)}
 // no 3D here, or too slow for it: ordinary sections, each with a still picture of its scene
 function flat(){if(!deep)return;deep=false;const at=scrollY>cvTop-innerHeight/2?cv:cur>0?els[cur]:null;
-  paper3d=null;root.className='';root.removeAttribute('style');marks.forEach((m,i)=>els[i].prepend(m));if(!$('#say').textContent)ask(DOCS[1].q);at?.scrollIntoView({behavior:'instant'})}
+  paper3d=null;load.remove();root.className='';root.removeAttribute('style');marks.forEach((m,i)=>els[i].prepend(m));if(!$('#say').textContent)ask(DOCS[1].q);at?.scrollIntoView({behavior:'instant'})}
+
+/* ---------- loading: each part that is ready adds sheets to the pile ---------- */
+const load=$('#load'),steps=[],got=(n,what)=>{load.goal=Math.min(N,load.goal+n);steps.push(what+' '+Math.round(performance.now()))};
 
 /* ---------- 3D ---------- */
 const grab=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('could not load '+src));document.head.append(s)}),rest=()=>new Promise(r=>setTimeout(r));
 async function start(){
 const meImg=new Image;meImg.src=ME.src; // a copy of its own: the one on the page reports the size it is shown at
-await Promise.all([grab('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js'),meImg.decode(),
- Promise.race([Promise.all(['400 90px "Special Gothic Expanded One"','400 20px "Special Gothic"','700 20px "Special Gothic"'].map(f=>document.fonts.load(f).catch(()=>{}))),new Promise(r=>setTimeout(r,2500))])]);
+const css=$('#fonts'),styled=css.media==='all'?0:new Promise(r=>css.onerror=css.onload=()=>{css.media='all';r()});got(30,'page');
+await Promise.all([grab('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js').then(()=>got(110,'3D library')),meImg.decode().then(()=>got(20,'picture')),
+ Promise.race([Promise.resolve(styled).then(()=>Promise.all(['400 90px "Special Gothic Expanded One"','400 20px "Special Gothic"','700 20px "Special Gothic"'].map(f=>document.fonts.load(f).catch(()=>{})))),new Promise(r=>setTimeout(r,2500))]).then(()=>got(40,'lettering'))]);
+const thumbs=grab('photos.js').then(()=>got(40,'photos'));thumbs.catch(()=>{});
 const canvas=$('#c'),gl=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true});
 const chip=gl.getContext().getExtension('WEBGL_debug_renderer_info');if(chip&&/swiftshader|llvmpipe|basic render/i.test(gl.getContext().getParameter(chip.UNMASKED_RENDERER_WEBGL)))throw Error('no graphics chip');
 // phones drop the graphics when you switch apps; three.js brings them back, and if it can't, the page goes on without
 let lost;canvas.addEventListener('webglcontextlost',()=>lost=setTimeout(flat,3000));canvas.addEventListener('webglcontextrestored',()=>{clearTimeout(lost);stir=now});
 const small=Math.min(innerWidth,innerHeight)<700,least=small?1.5:devicePixelRatio>1.9?1:.8;
+// phones: soft shadows from 4 looks at the shadow picture instead of 17
+if(small)THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace(/shadow = \(\s*texture2DCompare\( shadowMap, shadowCoord\.xy \+ vec2\( dx0, dy0[\s\S]*?\( 1\.0 \/ 17\.0 \);/,'float an=6.2832*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec2 r1=vec2(cos(an),sin(an))*texelSize*shadowRadius,r2=vec2(-r1.y,r1.x)*.55;shadow=.25*(texture2DCompare(shadowMap,shadowCoord.xy+r1,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy-r1,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+r2,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy-r2,shadowCoord.z));');
 // as sharp as the screen itself, up to about 4 million dots
 let sharp=Math.min(devicePixelRatio,small?2.5:2,Math.max(1,Math.sqrt(4.2e6/innerWidth/innerHeight))),judge=9e9;gl.setPixelRatio(sharp);gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFShadowMap;gl.shadowMap.autoUpdate=false;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,.1,120),bg=new THREE.Color('#ff6a0d');scene.background=bg;
@@ -92,14 +100,15 @@ const PAGES=[
  ['Moemen Ouerghi',['Software engineering student in Tunis.','AI and RAG intern, Central Bank of Tunisia. July to October 2026.','Creator of The Other Alex. December 2025 to today.','Chifaa. HeatMap. Socle.','Faculty of Sciences of Tunis, 2024 to 2027.','Available from February 2027.']]];
 const sheet=(g,x,CW,[t,l],i)=>{const u=CW/724;g.fillStyle='#fff';g.fillRect(x,0,CW,CW*H+1);g.fillStyle='#1c0d04';g.font=`400 ${(i==3?66:50)*u}px ${WIDE}`;let y=wrap(g,t,x+62*u,120*u,CW-120*u,64*u)+34*u;
   for(const s of l){g.font=`400 ${27*u}px ${TXT}`;const m=s[0]==='!';if(m){g.fillStyle='#ff6a0d';g.fillRect(x+54*u,y-29*u,CW-108*u,42*u);g.fillStyle='#1c0d04'}y=wrap(g,m?s.slice(1):s,x+62*u,y,CW-124*u,38*u)+24*u}};
-g.fillStyle='#fff';g.fillRect(0,0,at.width,at.height);PAGES.forEach((p,i)=>sheet(g,i*CW,CW,p,i));await rest();
+g.fillStyle='#fff';g.fillRect(0,0,at.width,at.height);PAGES.forEach((p,i)=>sheet(g,i*CW,CW,p,i));got(25,'pages');await rest();
 const atlas=new THREE.CanvasTexture(at);atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=8;
 // the photographs arrive last, one at a time, and are printed on sheets that were blank until then
-async function develop(){await grab('photos.js');const cell=document.createElement('canvas'),c=cell.getContext('2d'),t=new THREE.CanvasTexture(cell);cell.width=CW;cell.height=CH;t.colorSpace=THREE.SRGBColorSpace;
-  for(const[i,src]of THUMBS.entries()){const m=new Image;m.src=src;try{await m.decode()}catch{continue}const x=(i+4)%4*CW,y=(i+4>>2)*CH,b=CW*.045;g.drawImage(m,x+b,y+b,CW-2*b,CH-2*b);c.drawImage(at,x,y,CW,CH,0,0,CW,CH);gl.copyTextureToTexture(new THREE.Vector2(x,at.height-y-CH),t,atlas);await rest()}}
+async function develop(){await thumbs;const cell=document.createElement('canvas'),c=cell.getContext('2d'),t=new THREE.CanvasTexture(cell);cell.width=CW;cell.height=CH;t.colorSpace=THREE.SRGBColorSpace;let to;atlas.generateMipmaps=false; // the smaller copies are made once, after the last photo
+  for(const[i,src]of THUMBS.entries()){const m=new Image;m.src=src;try{await m.decode()}catch{continue}const x=(i+4)%4*CW,y=(i+4>>2)*CH,b=CW*.045;g.drawImage(m,x+b,y+b,CW-2*b,CH-2*b);c.drawImage(at,x,y,CW,CH,0,0,CW,CH);gl.copyTextureToTexture(to=new THREE.Vector2(x,at.height-y-CH),t,atlas);got(6,'photo');await rest()}
+  atlas.generateMipmaps=true;if(to)gl.copyTextureToTexture(to,t,atlas)}
 
 // the sheets: a plane that can curl, be cut into a petal, or glow
-const geo=new THREE.PlaneGeometry(1,H,6,9),aM=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4),aP=new THREE.InstancedBufferAttribute(new Float32Array(R.map(r=>r[0])),1);
+const geo=new THREE.PlaneGeometry(1,H,...small?[4,5]:[6,9]),aM=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4),aP=new THREE.InstancedBufferAttribute(new Float32Array(R.map(r=>r[0])),1);
 geo.setAttribute('aM',aM);geo.setAttribute('aP',aP); // aM: curl, petal, glow, cell
 const uT={value:0},uF={value:0};
 const curl=`float cb=aM.x+sin(uT*2.3+aP*6.283)*uF;`,cut=`if(vM.y>.01){vec2 q=vec2(vU.x*2.-1.,vU.y);float w=pow(smoothstep(-.02,.72,q.y),.75)*sqrt(clamp(1.-pow(max(0.,q.y-.6)/.4,2.),0.,1.));if(abs(q.x)>mix(1.,w,vM.y)||q.y>mix(1.01,.985-.1*exp(-q.x*q.x*26.),vM.y))discard;}`;
@@ -123,13 +132,13 @@ sun.position.set(-7,12,16);sun.castShadow=true;sun.shadow.mapSize.setScalar(smal
 scene.add(sky,sun,torch,torch.target);
 const plane=(m,rx=0)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(120,80),m);o.rotation.x=rx;o.receiveShadow=true;scene.add(o);return o};
 const wall=plane(new THREE.ShadowMaterial({color:0x2a0a00})),floor=plane(new THREE.ShadowMaterial({color:0x100820}),-Math.PI/2);
-const room=[plane(new THREE.MeshLambertMaterial({color:0x4a3a30,transparent:true})),plane(new THREE.MeshLambertMaterial({color:0x4a3a30,transparent:true}),-Math.PI/2)];room[0].position.z=-3.2;room[1].position.y=-4.82;
+const room=[plane(new THREE.MeshLambertMaterial({color:0x4a3a30,transparent:true})),plane(new THREE.MeshLambertMaterial({color:0x4a3a30,transparent:true}),-Math.PI/2)];room[0].position.z=-3.2;room[1].position.y=-4.82;room.forEach(r=>r.renderOrder=-2);
 
 // the name, painted on the wall behind the paper
 const nc=document.createElement('canvas'),ng=nc.getContext('2d');nc.width=2400;nc.height=1000;let ny=0;
 for(const w of['MOEMEN','OUERGHI']){ng.font=`400 400px ${WIDE}`;const z=400*2390/ng.measureText(w).width;ng.font=`400 ${z}px ${WIDE}`;const m=ng.measureText(w);ng.fillStyle='#1c0d04';ny+=m.actualBoundingBoxAscent;ng.fillText(w,2,ny);ny+=52}
 const NW=16,NH=NW*nc.height/2400,NT=NW*(ny-52)/2400,nt=new THREE.CanvasTexture(nc);nt.colorSpace=THREE.SRGBColorSpace;nt.anisotropy=8;
-const name=new THREE.Mesh(new THREE.PlaneGeometry(NW,NH),new THREE.MeshBasicMaterial({map:nt,transparent:true}));scene.add(name);
+const name=new THREE.Mesh(new THREE.PlaneGeometry(NW,NH),new THREE.MeshBasicMaterial({map:nt,transparent:true}));name.renderOrder=-1;scene.add(name); // always drawn before the wall that catches the shadows, or that wall hides it when the mouse tilts the view
 
 // Moemen, standing in the storm
 const mt=new THREE.Texture(meImg);mt.colorSpace=THREE.SRGBColorSpace;mt.anisotropy=4;mt.needsUpdate=true;
@@ -213,7 +222,7 @@ SC.forEach((s,i)=>s.col=new THREE.Color(colours[i].bg));
 
 /* ---------- moving ---------- */
 const P=new Float32Array(N*3),Q=new Float32Array(N*4),Z=new Float32Array(N*3),delay=new Float32Array(N),mat=new THREE.Matrix4(),pv=V(),qv=new THREE.Quaternion(),sv=V(),col=new THREE.Color();
-let t0=0,stir=0,vw=0,vh=0; // stir: when something last set the sheets moving
+let beat=false,still=false,t0=0,stir=0,vw=0,vh=0; // stir: when something last set the sheets moving
 const L={sky:2,sun:2,torch:0,wall:.2,floor:0,wz:-1,fy:-2,name:1,room:0},C={p:V(0,0,16),t:V(),x:0,y:0},want={p:V(),t:V(),x:0,y:0};
 function enter(jump){const s=SC[cur];t0=stir=now;for(let i=0;i<N;i++)delay[i]=jump?-9:s.wait?s.wait(i):R[i][2]*.22;
   canvas.className=s.id==='heat'?'draw':s.id==='photo'?'grab':s.id==='alex'?'dark':'';
@@ -263,7 +272,9 @@ function update(dt){
   const petal=+(cur===4||since<.5&&was===4);mesh.material=paperMat[petal];mesh.customDepthMaterial=depthMat[petal];
   topS.visible=s.id==='end'&&m[3]===3;if(topS.visible){topS.position.fromArray(P,0);topS.position.y+=.006;topS.quaternion.fromArray(Q,0);topS.scale.fromArray(Z,0)}
   // shadows are only redrawn while something moves
-  gl.shadowMap.needsUpdate=cur===0||cur===4||s.sun>1&&now-stir<2.2}
+  gl.shadowMap.needsUpdate=cur===0||cur===4||s.sun>1&&now-stir<2.2;
+  if(small&&(beat=!beat)&&cur!==was&&since>1)gl.shadowMap.needsUpdate=false; // phones: the shadows of drifting paper every second frame
+  still=small&&(cur===1||cur===3||cur===6)&&now-stir>5&&!mouse.down}
 const answer={page(d){stir=now;if(d<0){ans.i=-1;page.visible=false;return}const k=(4+d%6)*35+16+(d*5)%11;ans.i=k;ans.p=0;uS.value=0;drawAnswer(d);ans.from=V().fromArray(P,k*3);ans.q=new THREE.Quaternion().fromArray(Q,k*4)}};
 
 // the canvas is as tall as the screen gets, so a phone's address bar sliding away doesn't resize it
@@ -271,16 +282,17 @@ function size(){stir=now;vw=canvas.clientWidth;vh=canvas.clientHeight;if(!vw)ret
 addEventListener('resize',()=>{if(canvas.clientWidth!==vw||canvas.clientHeight!==vh)size()});
 const paint=()=>gl.render(scene,cam);
 const settle=(sec=5)=>{for(let i=0;i<sec*30;i++)update(1/30);gl.shadowMap.needsUpdate=true;paint()};
-let prev=0,slow=0,crawl=0;
+let prev=0,slow=0,crawl=0,lastY=0,moved=0;
 function frame(t){
-  if(t-prev<6)return; // very fast screens: every second frame, evenly
+  if(t-prev<(small?10.5:6))return; // fast screens: every second frame, evenly
   const ms=t-prev;prev=t;
   if(cur===1&&asked.t0<0&&since>.8)ask(DOCS[1].q);
   if(scrollY>cvTop&&since>2.5)return; // the CV covers the paper, so rest
   // if this device can't keep up, draw a little less sharply instead of stuttering; if even that crawls, go on without 3D
-  if(now>judge&&ms<1000){slow=ms>22?slow+1:Math.max(0,slow-1);if(slow>24&&sharp>least){sharp=Math.max(least,sharp-(small?.5:.25));slow=0;size()}
+  if(scrollY!==lastY){lastY=scrollY;moved=now}
+  if(now>judge&&ms<1000){slow=ms>22?slow+1:Math.max(0,slow-1);if(slow>24&&sharp>least&&now-moved>.7){sharp=Math.max(least,sharp-(small?.5:.25));slow=0;size()}
     crawl=sharp<=least&&ms>50?crawl+1:Math.max(0,crawl-2);if(crawl>45)return flat()}
-  update(Math.min(.05,ms/1000));paint()}
+  update(Math.min(.05,ms/1000));if(!still)paint()}
 
 const pos=e=>{mouse.x=e.clientX/vw*2-1;mouse.y=1-e.clientY/vh*2};
 addEventListener('pointermove',e=>{const px=mouse.x;pos(e);mouse.on=e.pointerType==='mouse'||mouse.down||SC[cur].id==='alex';
@@ -297,15 +309,25 @@ document.addEventListener('pointerleave',()=>{mouse.on=false});
 
 measure();size();drawAnswer(1); // the wall's first answer is ready before anyone gets there
 for(const t of [atlas,mt,nt,cvT,pA,pB]){await rest();gl.initTexture(t)}
-await rest();await gl.compileAsync(scene,cam);
+got(25,'textures');await rest();const twin=mesh.clone();twin.material=paperMat[1];scene.add(twin);await gl.compileAsync(scene,cam);scene.remove(twin);got(45,'shaders');
 // draw everything once now, hidden things too, so nothing has to be prepared in the middle of a scroll
 const was0=[];scene.traverse(o=>{if(o.isMesh){was0.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false}});
 for(const p of [1,0]){await rest();mesh.material=paperMat[p];mesh.customDepthMaterial=depthMat[p];gl.shadowMap.needsUpdate=true;gl.render(scene,cam)}
-was0.forEach(([o,v,c])=>{o.visible=v;o.frustumCulled=c});
+was0.forEach(([o,v,c])=>{o.visible=v;o.frustumCulled=c});got(25,'first drawing');
 enter(true);update(1/60);C.p.copy(want.p);C.x=want.x;C.y=want.y;bg.copy(SC[cur].col);for(const k in L)if(k in SC[cur])L[k]=SC[cur][k];settle(calm?5:.1);
-paper3d={page:answer.page,enter,frame};if(asked.doc>=0)answer.page(asked.doc);root.classList.add('live');develop().catch(()=>{}).then(()=>judge=now+1); // loading makes any device stutter, so speed is only judged after it
+// phones: time a few real frames now and pick the sharpness this one can keep up with, so it never has to change during a scroll
+if(small){const c=gl.getContext(),dot=new Uint8Array(4),time=n=>{const a=performance.now();for(let i=0;i<n;i++){gl.shadowMap.needsUpdate=true;paint();c.readPixels(0,0,1,1,c.RGBA,c.UNSIGNED_BYTE,dot)}return(performance.now()-a)/n};
+  // the chip only runs at full speed once it is warm, so the first frames don't count
+  const all=[];for(let i=0;i<20;i++){all.push(time(1));if(i%3===2)await rest()}const ms=all.slice(-9).sort((a,b)=>a-b)[4];if(ms>15){sharp=Math.max(least,sharp*Math.sqrt(14/ms));size()}got(15,'speed '+ms.toFixed(1)+' ms, sharpness '+sharp.toFixed(2))}
+await Promise.race([develop().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+load.goal=N;for(let k=0;k<12&&$('#n').textContent<N;k++)await new Promise(r=>setTimeout(r,40));await new Promise(r=>setTimeout(r,60));
+// the pile on the loading screen is taken over by the real sheets, which burst into the storm
+if(cur===0&&!calm&&!root.classList.contains('open')){const b=load.firstElementChild.getBoundingClientRect(),k=hero.nh/vh,m=aM.array;L.name=0;t0=stir=now;
+  for(let i=0;i<N;i++){const z=2.6+i*.0015,f=(1-z/C.p.z)*k,j=i*3;P[j]=(b.x+b.width/2-vw/2)*f;P[j+1]=(vh/2-b.y-b.height/2)*f;P[j+2]=z;qv.setFromEuler(E.set(0,0,(R[i][1]-.5)*.24)).toArray(Q,i*4);Z[j]=Z[j+1]=Z[j+2]=b.width*f;m[i*4]=0;delay[i]=.05+R[i][2]*.3;mat.compose(pv.fromArray(P,j),qv,sv.fromArray(Z,j)).toArray(mesh.instanceMatrix.array,i*16)}
+  mesh.instanceMatrix.needsUpdate=aM.needsUpdate=true;root.classList.add('burst');gl.shadowMap.needsUpdate=true;update(0);paint()}
+paper3d={page:answer.page,enter,frame};if(asked.doc>=0)answer.page(asked.doc);root.classList.add('live');steps.push('open '+Math.round(performance.now()));setTimeout(()=>load.remove(),600);judge=now+2;
 
-window.site={top:i=>step*i+2,sharp:()=>sharp,settle,find,ask,her,own,mouse,SC,stats:()=>({cur,calls:gl.info.render.calls,tris:gl.info.render.triangles})};
+window.site={steps,top:i=>step*i+2,sharp:()=>sharp,settle,find,ask,her,own,mouse,SC,stats:()=>({cur,calls:gl.info.render.calls,tris:gl.info.render.triangles})};
 }
 requestAnimationFrame(tick);start().catch(e=>{console.info('No 3D here:',e.message);flat()});
 }

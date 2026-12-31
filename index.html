@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moemen Ouerghui</title>
+<meta name="claude:search" content="Personal portfolio website of Moemen Ouerghui, a software engineering student and photographer, who stands in a storm of paper on the first screen. 455 sheets of paper in 3D change shape as you scroll: a wall of pages you can question, a Minecraft horror character lit by your pointer, a city to claim by drawing loops, a field of roses, photographs among stars, and a stack that is the CV. Bright orange, white paper, wide black lettering.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Moemen Ouerghui, software engineering student in Tunis. AI that shows its sources, a Minecraft horror mod with over 234,000 downloads, Android apps and photographs.">
+<meta name="darkreader-lock">
+<script>document.documentElement.className='deep'</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Gothic+Expanded+One&family=Special+Gothic:wght@400..700&display=swap">
+<style>
+:root{--bg:#ff6a0d;--ink:#1c0d04;--mark:#ff6a0d;--wide:"Special Gothic Expanded One","Arial Black",sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);transition:background-color .3s;color:#1c0d04;font:400 17px/1.5 "Special Gothic",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+#cv{scroll-margin-top:56px}
+#c{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;display:none;opacity:0;touch-action:pan-y pinch-zoom}
+.deep #c{display:block}.live #c{opacity:1;transition:opacity .4s}
+#c.draw{cursor:crosshair}#c.grab{cursor:grab}#c.dark{cursor:none}
+h1,h2{font:400 clamp(28px,3.7vw,54px)/1.04 var(--wide);margin:0;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0;max-width:46ch;text-wrap:pretty}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:3px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+button,.go{font:600 16px/1.2 "Special Gothic",Arial,sans-serif;min-height:44px;padding:11px 18px;border:0;border-radius:0;background:#1c0d04;color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button:active,.go:active{transform:translateY(1px)}
+header{position:fixed;inset:0 0 auto;z-index:5;transition:background-color .3s,color .3s!important;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 5vw;color:var(--ink);transition:color .5s;pointer-events:none}
+header.solid{background:var(--bg)}
+header nav a[aria-current]{text-decoration:underline;text-decoration-thickness:3px}
+header a{pointer-events:auto;text-decoration:none;font-weight:600;padding:10px 0}
+header a:hover{text-decoration:underline}
+header nav{display:flex;gap:26px}header nav a:first-child{order:1}
+
+/* every scene owns its two colours; the 3D reads them from here */
+.hero,.end{--bg:#ff6a0d;--ink:#1c0d04}.bct{--bg:#e9e9e8;--ink:#1c0d04}.alex{--bg:#070505;--ink:#f3ece6}.heat{--bg:#1231c4;--ink:#fff}.rose{--bg:#ffb3c7;--ink:#4a0620}.photo{--bg:#04060f;--ink:#eef0ff}
+
+/* without 3D: ordinary sections, each beside a still picture of its scene */
+main{position:relative;z-index:2}
+main i{position:absolute;top:0}
+.scene{position:relative;min-height:100vh;padding:84px 5vw 5vh;display:flex;background:var(--bg) var(--still,none) right 60px/auto calc(100% - 60px) no-repeat;color:var(--ink)}
+html:not(.deep) .live3d{display:none}
+html:not(.deep) header{background:#ff6a0d;color:#1c0d04}
+html:not(.deep) .bct{--still:url(still/bct.webp)}html:not(.deep) .alex{--bg:#040202;--still:url(still/alex.webp)}html:not(.deep) .heat{--still:url(still/heat.webp)}html:not(.deep) .rose{--still:url(still/rose.webp);background-position:left 60px}html:not(.deep) .photo{--still:url(still/photo.webp)}html:not(.deep) .end{--still:url(still/end.webp)}
+
+/* with 3D: one screen that stays put; every half screen scrolled brings the next project */
+.deep main{height:450vh;pointer-events:none}
+.deep main>i{top:calc(var(--n)*50vh)}
+.deep .stage{position:sticky;top:0;height:100vh;height:100dvh}
+.deep .scene{position:absolute;inset:0;min-height:0;background:none;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .16s,transform .16s,visibility 0s .16s}
+.deep .scene.on{opacity:1;visibility:visible;transform:none;transition:opacity .3s .1s,transform .45s .1s cubic-bezier(.2,.8,.2,1)}
+
+/* the name and the picture, there before the 3D is; the 3D draws them in the same place */
+.poster{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.poster svg{position:absolute;left:5vw;top:12%;width:calc(75vw - 20vh);fill:#1c0d04;font-family:var(--wide)}
+.poster img{position:absolute;left:79.5%;top:12%;height:91%;transform:translateX(-50%)}
+.live .poster{opacity:0;transition:opacity .4s .2s}
+.copy{position:relative;pointer-events:auto;align-self:flex-end;display:grid;gap:18px;justify-items:start;max-width:min(560px,41vw)}
+.row{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.note{font-size:15px}
+.hero .copy{max-width:min(640px,42vw)}
+.hero h1{font-size:clamp(24px,2.5vw,38px)}
+.bct .copy{align-self:center;background:#fff;padding:34px 34px 30px;max-width:min(500px,44vw);box-shadow:0 1px 2px #0003,0 30px 60px -20px #0005}
+.bct h2{font-size:clamp(24px,2.35vw,34px)}
+.alex .go{background:#f3ece6;color:#0b0908}
+.heat .copy{align-self:flex-start;max-width:640px}.heat button{background:#fff;color:#1231c4}
+.rose{justify-content:flex-end}.rose .copy{align-self:center;max-width:min(470px,38vw)}.rose .go{background:#4a0620}
+.photo button{background:#eef0ff;color:#04060f}
+.end .copy{align-self:center}
+.end .mail{font:400 clamp(18px,2vw,28px)/1.2 var(--wide)}
+
+form{display:grid;gap:8px;width:100%}
+label{font-weight:600}
+form>div{display:flex}
+input{flex:1;font:400 17px/1.2 "Special Gothic",Arial,sans-serif;height:50px;padding:0 14px;border:2px solid #1c0d04;border-right:0;border-radius:0;background:#fff;color:#1c0d04}
+input::placeholder{color:#6d5f56}
+form button{height:50px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:#ececec;color:#1c0d04;font-weight:500;font-size:15px;padding:10px 13px}
+.chips button:hover{background:#dcdcdc}
+#say{min-height:4.6em;font-size:18px;max-width:none}
+#say mark{background:var(--mark);color:#1c0d04;padding:.05em .15em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#say small{display:block;font-size:15px;margin-top:6px}
+
+#cv{position:relative;z-index:3;padding:0 16px 90px}
+#cv article{background:#fff;color:#1c0d04;max-width:980px;margin:auto;padding:clamp(28px,6vw,76px);box-shadow:0 1px 2px #0003,0 50px 90px -30px #0007}
+#cv h2{font-size:clamp(30px,5.4vw,64px)}
+#cv h3{font:400 21px/1.2 var(--wide);margin:0}
+#cv h4{font-size:18px;margin:0}
+#cv p{max-width:62ch}
+#cv section{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px 36px;padding-top:38px;margin-top:38px;border-top:2px solid #1c0d04}
+#cv section>div{display:grid;gap:26px}
+#cv section>div>div{display:grid;gap:5px}
+#cv .when{color:#66574d;font-size:16px}
+#cv mark{background:var(--mark);color:inherit;padding:0 .15em}
+#cv ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px}
+dialog{border:0;padding:0;background:none;max-width:none;max-height:none;width:100%;height:100%;color:#fff}
+dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:20px 16px;justify-items:center}
+dialog::backdrop{background:#04060ff2}
+dialog img{max-width:100%;max-height:100%;height:100%;object-fit:contain}
+dialog .row{justify-content:center}dialog button{background:#fff;color:#04060f}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@media(max-aspect-ratio:1/1){
+ .scene{padding:0;align-items:flex-end}
+ html:not(.deep) .scene:not(.hero){min-height:0;padding-top:calc(78vw + 56px);background-position:0 56px;background-size:100% auto}
+ .poster svg{left:3.5vw;top:8.5%;width:93vw}
+ .poster img{left:50%;top:calc(8.5% + 24vw);height:calc(var(--panel,60vh) + 1.4vh - 8.5% - 24vw)}
+ .scene .copy,.hero .copy,.rose .copy,.heat .copy,.bct .copy,.end .copy{align-self:flex-end;max-width:none;width:100%;background:var(--bg);padding:20px 18px 26px;gap:14px}
+ .row{gap:10px 14px}
+ .bct .copy{background:#fff;padding:22px 18px 24px;box-shadow:0 -20px 50px -20px #0004}
+ #say{min-height:4.7em;font-size:17px}
+ .chips{flex-wrap:nowrap;overflow-x:auto;width:calc(100% + 18px)}.chips button{flex:none}
+ #cv section{grid-template-columns:minmax(0,1fr)}#cv ul{grid-template-columns:minmax(0,1fr)}
+ header{padding:8px 18px}
+}
+@media(max-height:720px) and (min-aspect-ratio:1/1){
+ .scene{padding:72px 5vw 3vh}.copy{gap:12px}
+ .bct .copy{padding:20px 26px;max-width:min(560px,44vw)}.bct h2 br{display:none}#say{min-height:3.4em}
+ .heat .copy{max-width:min(900px,72vw)}.heat h2 br{display:none}
+}
+@media(max-aspect-ratio:1/1) and (max-height:700px){.scene .copy,.bct .copy{gap:9px;padding:14px 18px 16px}form label{position:absolute;clip-path:inset(50%)}}
+@media(min-width:2000px){.copy{zoom:1.25}header{font-size:21px}}
+/* a phone on its side */
+@media(max-height:480px) and (min-aspect-ratio:1/1){
+ body{font-size:15px;line-height:1.4}header{padding:4px 5vw}
+ .deep .scene{padding:56px 5vw 10px}.copy{gap:8px;max-width:46vw!important}
+ h2,.bct h2{font-size:22px}.hero h1{font-size:17px}.hero p,.bct .note,.bct .copy>p:not(#say),.heat h2 br{display:none}
+ .deep .bct .copy{padding:14px 16px}.chips{flex-wrap:nowrap;overflow-x:auto;width:100%}.chips button{flex:none}#say{min-height:3em;font-size:15px}
+ .heat .copy{max-width:88vw!important}.heat p{max-width:none}
+ .rose .copy{max-width:41vw!important}.rose .copy>p+p,.rose .row span,.alex .row span{display:none}
+}
+@media(max-width:860px){header nav a:not(:first-child){display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<header><a href="#hero">Moemen Ouerghui</a><nav><a href="#cv">CV</a><a href="#bct">Central Bank</a><a href="#alex">Alex</a><a href="#heat">HeatMap</a><a href="#rose">Chifaa</a><a href="#photo">Photos</a></nav></header>
+
+<main>
+<i id="hero" style="--n:0"></i><i id="bct" style="--n:1"></i><i id="alex" style="--n:2"></i><i id="heat" style="--n:3"></i><i id="rose" style="--n:4"></i><i id="photo" style="--n:5"></i><i id="end" style="--n:6"></i>
+<div class="stage">
+<section class="scene hero on"><div class="poster" aria-hidden="true"><svg viewBox="0 0 2400 645"><text x="2" y="308.8" font-size="420.5">MOEMEN</text><text x="2" y="639.2" font-size="379.1">OUERGHUI</text></svg><img id="me" alt=""></div><div class="copy">
+ <h1>I build AI that shows its sources, and a horror mod with 234,000 downloads.</h1>
+ <p>Everything on this page is made from the same 455 sheets of paper. Scroll, and they become my projects.</p>
+</div></section>
+
+<section class="scene bct"><div class="copy">
+ <h2>455 circulars. One right page.</h2>
+ <p>For the Central Bank of Tunisia I built a search assistant that quotes its source or stays silent. This wall follows the same rule. Ask it about me.</p>
+ <form id="ask"><label for="q">Your question</label><div><input id="q" autocomplete="off" maxlength="120" placeholder="Has he worked in a team?"><button>Ask</button></div></form>
+ <div class="chips" id="chips"></div>
+ <p id="say" aria-live="polite"></p>
+ <p class="note">The answers here were written by hand; no AI runs on this page. <a href="https://github.com/MoemenSuper/BCT-Regulatory-Search">See the real one on GitHub</a></p>
+</div></section>
+
+<section class="scene alex"><div class="copy">
+ <h2>She moves when you look away.</h2>
+ <p>The Other Alex is my horror mod for Minecraft. She reads what players write, hears what they say, and mostly doesn't answer. <span class="live3d">You hold the torch.</span></p>
+ <div class="row"><a class="go" href="https://www.curseforge.com/minecraft/mc-mods/the-other-alex">See the mod</a><span>Java, Forge, any LLM, cloud or local</span></div>
+</div></section>
+
+<section class="scene heat"><div class="copy">
+ <h2>Run around a block and it's yours.</h2>
+ <p>HeatMap is an Android game that turns a run into territory, with live GPS and a check for faked locations. Three of us built it in Java and Firebase. <span class="live3d">Draw a loop on the city, or tap it.</span></p>
+ <div class="row"><strong id="own" class="live3d" aria-live="polite">You hold 0 of 455 blocks</strong><button id="wipe" class="live3d" type="button">Clear</button><a href="https://github.com/MoemenSuper/Heat-map">Code</a></div>
+</div></section>
+
+<section class="scene rose"><div class="copy">
+ <h2>91 roses, five petals each.</h2>
+ <p>Chifaa is an app for women with breast cancer, in Tunisian Arabic, French and Arabic. It never makes a diagnosis, and in a hard moment it points to a person.</p>
+ <p>Everything in it is drawn with one petal, from the wild rose of Zaghouan.</p>
+ <div class="row"><a class="go" href="https://github.com/MoemenSuper/chifaa-app">See the project</a><span>Android, Spring Boot, PostgreSQL</span></div>
+</div></section>
+
+<section class="scene photo"><div class="copy">
+ <h2>I also take photographs.</h2>
+ <p>Streets, buildings and night skies. <span class="live3d">Drag to turn them, or open one to see it whole.</span></p>
+ <div class="row"><button id="look" type="button">Open the photos</button><a href="https://moemensuper.crevado.com">All of them</a></div>
+</div></section>
+
+<section class="scene end"><div class="copy">
+ <h2>That's all 455.</h2>
+ <p>I'm looking for a final-year internship from February 2027, in AI, software or security.</p>
+ <a class="mail" href="mailto:ouerghuimoemen@gmail.com">ouerghuimoemen@gmail.com</a>
+ <div class="row"><a href="https://www.linkedin.com/in/moemen-ouerghui-7019a9362">LinkedIn</a><a href="https://github.com/MoemenSuper">GitHub</a></div>
+</div></section>
+</div>
+</main>
+
+<div id="cv"><article>
+ <h2>Moemen Ouerghui</h2>
+ <p style="margin-top:14px;font-size:19px">Software engineering student in Tunis. I work on AI that has to be right, and on a game mod that a lot of people play.</p>
+ <section><h3>Experience</h3><div>
+  <div><h4>AI and RAG intern, Central Bank of Tunisia</h4><span class="when">July to October 2026</span><p>A French and Arabic search assistant over 455 circulars, running on the bank's intranet. The right page is in the top 5 for <mark>93.7% of 807 test questions</mark>. Prompt-injection defence, access control and an audit log. Judged best intern project of about fifteen.</p></div>
+  <div><h4>Creator of The Other Alex</h4><span class="when">December 2025 to today</span><p>A Minecraft horror mod in Java with <mark>over 234,000 downloads</mark> and an active Discord. Lines written by an LLM, player voices turned into text, and it works with cloud or local models.</p></div>
+ </div></section>
+ <section><h3>Projects</h3><ul>
+  <li><h4><a href="https://github.com/MoemenSuper/chifaa-app">Chifaa</a></h4>Support app for women with breast cancer. Android, Spring Boot, PostgreSQL. Team of three.</li>
+  <li><h4><a href="https://github.com/MoemenSuper/Heat-map">HeatMap</a></h4>Territory game played by running. Android, Java, Firebase. Team of three.</li>
+  <li><h4><a href="https://github.com/MoemenSuper/Socle">Socle</a></h4>IT equipment and support tickets, with the whole stock in 3D. Spring Boot, WebGL. Team of five.</li>
+  <li><h4><a href="https://github.com/MoemenSuper/REST-API-project">Task API</a></h4>Node.js, Express and SQLite, built at the Securinets CyberCamp.</li>
+ </ul></section>
+ <section><h3>Education</h3><div>
+  <div><h4>Software engineering degree, Faculty of Sciences of Tunis</h4><span class="when">2024 to 2027, top 20%</span></div>
+  <div><h4>Baccalaureate in computer science, Lycée Pilote des Arts El Omrane</h4><span class="when">2024, highest honours, first in the school</span></div>
+ </div></section>
+ <section><h3>Skills</h3><div>
+  <p>Python, Java, JavaScript and TypeScript, SQL, C and C++. FastAPI, Docker, Nginx, Linux, GitHub Actions, pytest, Chroma, Neo4j, LangChain.</p>
+  <p>Certificates: AI Engineer for Developers (DataCamp), Fundamentals of Deep Learning (NVIDIA), Neo4j Fundamentals.</p>
+  <p>Arabic (native), English (fluent), French (professional). Member of the Securinets FST R&amp;D team.</p>
+ </div></section>
+ <section><h3>Contact</h3><div><p><a href="mailto:ouerghuimoemen@gmail.com">ouerghuimoemen@gmail.com</a><br><a href="https://www.linkedin.com/in/moemen-ouerghui-7019a9362">LinkedIn</a><br><a href="https://github.com/MoemenSuper">GitHub</a><br><a href="https://moemensuper.crevado.com">Photographs</a></p></div></section>
+</article></div>
+
+<dialog id="box" aria-label="Photographs"><img id="big" alt=""><div class="row"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button><button id="shut" type="button">Close</button></div></dialog>
+
+<script src="data.js"></script>
+<script src="paper.js"></script>
+</body>
+</html>
